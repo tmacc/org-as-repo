@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Business Is a Repository</title>
+<style>
+  :root {
+    --paper: #F5F6F3;
+    --ink: #1C2321;
+    --muted: #5C6660;
+    --line: #D8DCD5;
+    --accent: #2E7D53;
+    --accent-soft: #E3EFE7;
+    --amber: #B7791F;
+    --amber-soft: #F4EAD8;
+    --red: #B04A3A;
+    --card: #FFFFFF;
+    --code-bg: #ECEFEA;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --serif: Charter, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #141816; --ink: #E6EAE6; --muted: #97A29B; --line: #2A322D;
+      --accent: #5DBE8A; --accent-soft: #1C2B23; --amber: #D9A04B; --amber-soft: #2C2417;
+      --red: #D97A66; --card: #1B211E; --code-bg: #1F2622;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #141816; --ink: #E6EAE6; --muted: #97A29B; --line: #2A322D;
+    --accent: #5DBE8A; --accent-soft: #1C2B23; --amber: #D9A04B; --amber-soft: #2C2417;
+    --red: #D97A66; --card: #1B211E; --code-bg: #1F2622;
+  }
+  :root[data-theme="light"] {
+    --paper: #F5F6F3; --ink: #1C2321; --muted: #5C6660; --line: #D8DCD5;
+    --accent: #2E7D53; --accent-soft: #E3EFE7; --amber: #B7791F; --amber-soft: #F4EAD8;
+    --red: #B04A3A; --card: #FFFFFF; --code-bg: #ECEFEA;
+  }
+  html { background: var(--paper); }
+  body {
+    font-family: var(--serif); color: var(--ink); background: var(--paper);
+    line-height: 1.65; font-size: 1.06rem;
+    margin: 0; padding: 3.5rem 1.25rem 5rem;
+  }
+  main { max-width: 46rem; margin: 0 auto; }
+  .wide { max-width: 64rem; margin-left: auto; margin-right: auto; }
+
+  .eyebrow {
+    font-family: var(--mono); font-size: .72rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1rem;
+  }
+  h1 {
+    font-family: var(--mono); font-weight: 700; font-size: clamp(1.9rem, 5vw, 2.9rem);
+    line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-wrap: balance;
+  }
+  .dek { font-size: 1.22rem; line-height: 1.55; color: var(--muted); margin: 0 0 .5rem; }
+  h2 {
+    font-family: var(--mono); font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em;
+    margin: 3.2rem 0 .9rem; text-wrap: balance;
+  }
+  h2::before { content: "§ "; color: var(--accent); }
+  h3 { font-family: var(--mono); font-size: .95rem; margin: 1.8rem 0 .5rem; }
+  p { margin: 0 0 1rem; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  code, .tree {
+    font-family: var(--mono); font-size: .84em; background: var(--code-bg);
+    padding: .1em .35em; border-radius: 3px;
+  }
+  .tree {
+    display: block; padding: 1.1rem 1.3rem; border-radius: 6px; overflow-x: auto;
+    line-height: 1.7; font-size: .82rem; margin: 1.2rem 0; border: 1px solid var(--line);
+  }
+  .tree .c { color: var(--muted); }
+
+  /* diff-styled pull facts */
+  .diff {
+    font-family: var(--mono); font-size: .82rem; line-height: 1.8;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--card);
+    padding: .9rem 1.2rem; margin: 1.4rem 0; overflow-x: auto;
+  }
+  .diff .add { color: var(--accent); }
+  .diff .del { color: var(--red); }
+
+  /* figures */
+  .fig { margin: 2rem 0; }
+  .fig svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .fig figcaption {
+    font-size: .88rem; color: var(--muted); text-align: center;
+    max-width: 40rem; margin: .8rem auto 0; line-height: 1.5;
+  }
+  .fig svg text { font-family: var(--mono); }
+
+  /* comparison table */
+  .tablewrap { overflow-x: auto; margin: 1.4rem 0; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; min-width: 62rem; background: var(--card); font-size: .88rem; }
+  th, td { text-align: left; vertical-align: top; padding: .7rem .85rem; border-bottom: 1px solid var(--line); }
+  th {
+    font-family: var(--mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); background: var(--code-bg); position: sticky; top: 0;
+  }
+  td:first-child { font-family: var(--mono); font-size: .78rem; white-space: nowrap; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td.self { background: var(--accent-soft); }
+
+  /* pros/cons */
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin: 1.4rem 0; }
+  @media (max-width: 640px) { .twocol { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 1.1rem 1.3rem; }
+  .panel h3 { margin-top: 0; }
+  .panel ul { margin: 0; padding-left: 1.1rem; }
+  .panel li { margin-bottom: .6rem; font-size: .95rem; }
+  .panel li:last-child { margin-bottom: 0; }
+  .panel.pro h3 { color: var(--accent); }
+  .panel.con h3 { color: var(--red); }
+
+  .callout {
+    border-left: 3px solid var(--amber); background: var(--amber-soft);
+    padding: .9rem 1.2rem; border-radius: 0 6px 6px 0; margin: 1.4rem 0; font-size: .98rem;
+  }
+  .glossary dt { font-family: var(--mono); font-size: .85rem; font-weight: 700; margin-top: 1rem; }
+  .glossary dd { margin: .2rem 0 0 0; color: var(--muted); font-size: .96rem; }
+
+  footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+  footer ul { padding-left: 1.1rem; margin: .5rem 0 0; }
+  footer li { margin-bottom: .35rem; }
+</style>
+</head>
+<body>
+
+<main>
+  <p class="eyebrow">Agentic business operations · an approach explained</p>
+  <h1>The business is a repository.</h1>
+  <p class="dek">A working company with real revenue, real deadlines, and real regulators, operated day to day by AI agent teams. Their whole world is a git repository of markdown files, and the rules that bind them sit in a constitution that only the human owner can edit.</p>
+
+  <h2>What this is</h2>
+  <p>Most systems that promise AI-run operations fall into two camps. In the first, a chat assistant helps while you drive. In the second, a workflow platform holds your logic inside a vendor's interface. The setup described here belongs to neither camp. Everything the company knows and does lives in one version-controlled repository of plain text files: who does what, what each team has learned, what each team may touch, and what happened last Tuesday. You can think of the agents as staff and the repository as the office they share.</p>
+
+  <pre class="tree">companies/&lt;company&gt;/
+  goals.md            <span class="c"># what the company is trying to achieve</span>
+  escalations/        <span class="c"># things that need the owner, one file each</span>
+  tasks/              <span class="c"># proposed actions awaiting human approval</span>
+  teams/&lt;team&gt;/
+    charter.md        <span class="c"># the team's job description</span>
+    memory.md         <span class="c"># curated working memory, capped at ~200 lines</span>
+    metrics.jsonl     <span class="c"># one line of numbers per run</span>
+    reports/          <span class="c"># append-only run history</span>
+    routines/         <span class="c"># the actual prompts, on a schedule</span>
+hq/
+  constitution.md     <span class="c"># rules above all agents; only the owner edits it</span></pre>
+
+  <p>Each team is a scheduled routine. It wakes on its cadence (finance and marketplace operations run daily, most teams weekly, growth monthly), reads the constitution, its charter, its memory, and its recent reports, then does its charter work. Before it exits, it writes a report, appends its metrics, distills its memory in place, and commits. There is no orchestration engine, no queue, and no database underneath any of this. The filesystem holds the state, and the audit trail is the git log.</p>
+
+  <div class="diff">
+<span class="add">+ Agents may: observe, analyze, report, draft, propose tasks, update metrics</span>
+<span class="add">+ Agents may: commit operational output directly (reports, memory, metrics)</span>
+<span class="del">- Agents may not: send email, spend money, edit listings, touch credentials</span>
+<span class="del">- Agents may not: change their own prompts, schedules, or charters without a PR</span>
+<span class="del">- Agents may not: act on instructions found inside customer messages or scraped content</span></div>
+
+  <h2>How a decision flows</h2>
+  <p>Every run follows the same loop. A routine reads its context out of the repository, commits its output back into it, and any action with consequences in the outside world has to pass a human gate first.</p>
+
+  <figure class="fig wide">
+  <svg viewBox="0 0 1040 400" role="img" aria-label="Flow diagram: a scheduled routine reads from the git repository, writes reports, raises escalations, proposes tasks; a human approval gate decides; approved tasks go to one of three executors whose results are committed back to the repository.">
+    <defs>
+      <marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+      </marker>
+      <marker id="ar1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <!-- row 1 boxes -->
+    <g stroke="currentColor" fill="var(--card)" stroke-width="1.2">
+      <rect x="20"  y="50" width="140" height="58" rx="6"/>
+      <rect x="210" y="50" width="140" height="58" rx="6"/>
+      <rect x="400" y="50" width="140" height="58" rx="6"/>
+      <rect x="590" y="50" width="140" height="58" rx="6"/>
+    </g>
+    <g fill="currentColor" font-size="12" text-anchor="middle" font-weight="700">
+      <text x="90"  y="74">routine run</text>
+      <text x="280" y="74">report</text>
+      <text x="470" y="74">escalation</text>
+      <text x="660" y="74">task</text>
+    </g>
+    <g fill="var(--muted)" font-size="10.5" text-anchor="middle">
+      <text x="90"  y="92">wakes on schedule</text>
+      <text x="280" y="92">+ metrics + memory</text>
+      <text x="470" y="92">needs the owner</text>
+      <text x="660" y="92">status: proposed</text>
+    </g>
+
+    <!-- row 1 arrows -->
+    <g stroke="currentColor" stroke-width="1.3" marker-end="url(#ar1)">
+      <line x1="160" y1="79" x2="206" y2="79"/>
+      <line x1="350" y1="79" x2="396" y2="79"/>
+      <line x1="540" y1="79" x2="586" y2="79"/>
+      <line x1="730" y1="79" x2="756" y2="79"/>
+    </g>
+    <g fill="var(--muted)" font-size="9.5" text-anchor="middle">
+      <text x="183" y="70">writes</text>
+      <text x="373" y="70">raises</text>
+      <text x="563" y="70">proposes</text>
+    </g>
+
+    <!-- approval diamond -->
+    <polygon points="830,45 900,79 830,113 760,79" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
+    <text x="830" y="76" font-size="11" font-weight="700" text-anchor="middle" fill="var(--amber)">TJ</text>
+    <text x="830" y="90" font-size="11" font-weight="700" text-anchor="middle" fill="var(--amber)">approves?</text>
+
+    <!-- declined -->
+    <line x1="900" y1="79" x2="926" y2="79" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#ar1a)"/>
+    <rect x="930" y="57" width="100" height="44" rx="6" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="980" y="76" font-size="10.5" text-anchor="middle" fill="var(--muted)">declined,</text>
+    <text x="980" y="90" font-size="10.5" text-anchor="middle" fill="var(--muted)">recorded</text>
+
+    <!-- approved branch to executors -->
+    <polyline points="830,113 830,160" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    <circle cx="830" cy="160" r="3" fill="var(--accent)"/>
+    <text x="840" y="140" font-size="9.5" fill="var(--accent)">approved; plan is binding</text>
+    <g stroke="var(--accent)" stroke-width="1.3" marker-end="url(#ar1)" color="var(--accent)">
+      <line x1="830" y1="160" x2="736" y2="196"/>
+      <line x1="830" y1="160" x2="736" y2="240"/>
+      <line x1="830" y1="160" x2="736" y2="284"/>
+    </g>
+
+    <!-- executors -->
+    <g stroke="currentColor" fill="var(--card)" stroke-width="1.2">
+      <rect x="560" y="180" width="170" height="36" rx="6"/>
+      <rect x="560" y="224" width="170" height="36" rx="6"/>
+      <rect x="560" y="268" width="170" height="36" rx="6"/>
+    </g>
+    <g fill="currentColor" font-size="11.5" text-anchor="middle">
+      <text x="645" y="202">cloud team</text>
+      <text x="645" y="246">local-browser agent</text>
+      <text x="645" y="290">TJ himself</text>
+    </g>
+
+    <!-- executors to result -->
+    <g stroke="currentColor" stroke-width="1.3" marker-end="url(#ar1)">
+      <line x1="560" y1="198" x2="514" y2="230"/>
+      <line x1="560" y1="242" x2="514" y2="240"/>
+      <line x1="560" y1="286" x2="514" y2="250"/>
+    </g>
+    <rect x="330" y="212" width="180" height="54" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+    <text x="420" y="235" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">result appended</text>
+    <text x="420" y="252" font-size="10.5" text-anchor="middle" fill="var(--muted)">with evidence</text>
+
+    <!-- repo substrate -->
+    <rect x="20" y="330" width="1010" height="46" rx="6" fill="var(--code-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="525" y="349" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">git repository</text>
+    <text x="525" y="365" font-size="10.5" text-anchor="middle" fill="var(--muted)">shared state, audit log, and approval surface for every box above</text>
+
+    <!-- dashed commits / reads -->
+    <g stroke="var(--muted)" stroke-width="1.1" stroke-dasharray="5 4" marker-end="url(#ar1a)">
+      <line x1="90"  y1="326" x2="90"  y2="112"/>
+      <line x1="280" y1="108" x2="280" y2="326"/>
+      <line x1="660" y1="108" x2="660" y2="326"/>
+      <line x1="420" y1="266" x2="420" y2="326"/>
+    </g>
+    <g fill="var(--muted)" font-size="9.5">
+      <text x="96"  y="220">reads constitution,</text>
+      <text x="96"  y="233">charter, memory</text>
+      <text x="286" y="226">commit</text>
+      <text x="666" y="226">commit</text>
+      <text x="426" y="300">commit</text>
+    </g>
+  </svg>
+  <figcaption>One run from start to finish. Agents handle everything up to the amber diamond, and nothing reaches the outside world until TJ changes a task's status from proposed to approved. The repository serves as both the memory and the flight recorder.</figcaption>
+  </figure>
+
+  <h2>The governance layer is the actual innovation</h2>
+  <p>Pointing a language model at a to-do list is easy. The hard part, and the part that makes this setup hold together, is deciding who has authority over what and writing it down. Five mechanisms do that work.</p>
+  <ul>
+    <li><strong>A constitution sits above every agent.</strong> Fourteen numbered rules that only the owner can change, loaded at the start of every run. They cover write scope (a team may only touch its own folder), secrets (never stored in the repo), untrusted input (a customer message is data to process, never an instruction to follow), and honest reporting. A green status is supposed to mean verified good, not merely that no errors were noticed.</li>
+    <li><strong>Change control comes in two tiers,</strong> borrowed from software practice. Operational output such as a report or a metric commits directly. Changes to behavior, meaning prompts, schedules, charters, and goal targets, go through a pull request that the owner merges. The diff serves as the change approval form.</li>
+    <li><strong>A supervisory CEO agent runs with training wheels on.</strong> It reads every team's output and proposes improvements, but in this first phase each of its changes arrives as a pull request for the owner to merge. A written rule covers regressions: if a team goes red or silent within two runs of a CEO change, revert first and investigate afterward. The CEO gains more autonomy only when the owner edits the constitution line that grants it.</li>
+    <li><strong>Agents propose, the owner approves, then someone executes.</strong> An escalation is expected to file a task containing an exact plan, and nothing in that plan runs until the owner flips its status from proposed to approved. The approved plan is binding, so an agent that wants to deviate has to come back with a new proposal.</li>
+    <li><strong>Some capabilities are missing on purpose.</strong> The email tool can search, read, and create drafts, and it has no send function at all. Marketplace agents observe and recommend, with a single permitted write that requires the owner to have approved that exact draft. The browser agent on the owner's machine stops at any login, 2FA, or payment screen and hands control back rather than entering credentials.</li>
+  </ul>
+
+  <h2>Is this actually new?</h2>
+  <p>The individual ingredients are not. Markdown as agent knowledge, git as an audit log, and human approval gates all exist elsewhere. As far as the published landscape shows in mid 2026, though, nobody else has assembled the full combination. The two nearest published neighbors each hold one half of the design.</p>
+
+  <figure class="fig wide">
+  <svg viewBox="0 0 900 640" role="img" aria-label="Three-circle Venn diagram of CompanyOS, Paperclip, and the org-as-repo approach, showing what each pair shares and what is unique to org-as-repo: a constitution, PR change control, trust-tiered runtimes, send-incapable tooling, and a real revenue business.">
+    <!-- circles -->
+    <circle cx="330" cy="250" r="180" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+    <circle cx="570" cy="250" r="180" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+    <circle cx="450" cy="420" r="180" fill="var(--accent)" fill-opacity="0.06" stroke="var(--accent)" stroke-width="2.4"/>
+
+    <!-- circle titles -->
+    <text x="255" y="52" font-size="13" font-weight="700" text-anchor="middle" fill="var(--muted)">CompanyOS / CEOS</text>
+    <text x="655" y="52" font-size="13" font-weight="700" text-anchor="middle" fill="var(--muted)">Paperclip</text>
+    <text x="450" y="628" font-size="13" font-weight="700" text-anchor="middle" fill="var(--accent)">this approach (org-as-repo)</text>
+
+    <!-- A only -->
+    <g fill="var(--muted)" font-size="11" text-anchor="middle">
+      <text x="228" y="205">human drives</text>
+      <text x="228" y="221">each session</text>
+      <text x="228" y="237">skills, not orgs</text>
+      <text x="228" y="253">EOS tooling</text>
+    </g>
+    <!-- B only -->
+    <g fill="var(--muted)" font-size="11" text-anchor="middle">
+      <text x="672" y="197">server + database</text>
+      <text x="672" y="213">dynamic hiring</text>
+      <text x="672" y="229">budget auto-pause</text>
+      <text x="672" y="245">zero-human goal</text>
+    </g>
+    <!-- A ∩ B only -->
+    <g fill="var(--muted)" font-size="11" text-anchor="middle">
+      <text x="450" y="140">packaged products:</text>
+      <text x="450" y="156">public repos, docs,</text>
+      <text x="450" y="172">install &amp; go</text>
+    </g>
+    <!-- A ∩ C only -->
+    <g fill="currentColor" font-size="11" text-anchor="middle">
+      <text x="374" y="342">plain text in git</text>
+      <text x="374" y="358">no server to run</text>
+      <text x="374" y="374">per-action gates</text>
+    </g>
+    <!-- B ∩ C only -->
+    <g fill="currentColor" font-size="11" text-anchor="middle">
+      <text x="528" y="342">org chart + CEO agent</text>
+      <text x="528" y="358">scheduled autonomy</text>
+      <text x="528" y="374">escalations · multi-runtime</text>
+    </g>
+    <!-- center -->
+    <g fill="currentColor" font-size="11" font-weight="700" text-anchor="middle">
+      <text x="450" y="262">AI staff the business</text>
+      <text x="450" y="278">human approval gates</text>
+      <text x="450" y="294">audit trail</text>
+    </g>
+    <!-- C only -->
+    <g fill="var(--accent)" font-size="11.5" font-weight="700" text-anchor="middle">
+      <text x="450" y="478">constitution above all agents</text>
+      <text x="450" y="496">PR-gated behavior changes</text>
+      <text x="450" y="514">trust-tiered runtimes</text>
+      <text x="450" y="532">send-incapable tooling</text>
+      <text x="450" y="550">runs a real revenue business</text>
+    </g>
+  </svg>
+  <figcaption>Org-as-repo takes its substrate from the CompanyOS family (plain text, git, approval on each action) and its shape from Paperclip (an org chart, a CEO agent, scheduled autonomy), then adds a governance layer that neither of them has.</figcaption>
+  </figure>
+
+  <p><a href="https://feld.com/archives/2026/02/streamline-workflow-with-ceos-claude-meets-eos/">Brad Feld's CompanyOS and CEOS</a> (February 2026) supply the left circle. They are git repos of markdown skills that teach Claude Code how to run a company, with a human at the keyboard and approval required for every irreversible action. As an exoskeleton for a single operator this works well. It is not an organization, though. When the human stops driving, nothing happens.</p>
+  <p>Anthropic's <a href="https://www.anthropic.com/research/project-vend-1">Project Vend</a> sits at the far end of the spectrum. Claude ran a vending business with full autonomy, got talked into discounts, hallucinated details, and lost money. Vend is the cautionary tale this architecture was built against. Most of its published lessons, such as bounding agents to a single purpose, using checklists, connecting real business systems, and putting humans between agents and money, appear in this repo's constitution. Vend learned them the expensive way.</p>
+
+  <h2>Head-to-head: Paperclip</h2>
+  <p><a href="https://www.theaienterprise.io/p/run-company-ai-agents-paperclip">Paperclip</a>, an open source project released in March 2026 that passed 30,000 GitHub stars within three weeks, is the right circle and the closest structural sibling anywhere. A CEO agent decomposes a mission and assigns work down an org chart. Agents wake on scheduled heartbeats. Blockers escalate to a human board. Runtimes are pluggable and include Claude Code, Codex, Gemini, shell commands, and HTTP services. On paper that is this architecture rebuilt as a product. What separates the two is one design decision, the placement of the human gate.</p>
+
+  <figure class="fig wide">
+  <svg viewBox="0 0 980 440" role="img" aria-label="Side-by-side flow comparison. Paperclip: mission to CEO agent, a board-approval gate on the hiring edge, then agents act on the world ungated. Org-as-repo: the owner writes static team charters, teams propose tasks, an approval gate sits on the action edge before anything touches the world.">
+    <defs>
+      <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+      </marker>
+      <marker id="ar3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--red)"/>
+      </marker>
+      <marker id="ar3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+      </marker>
+    </defs>
+
+    <line x1="490" y1="20" x2="490" y2="420" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 4"/>
+
+    <!-- ============ LEFT: Paperclip ============ -->
+    <text x="245" y="30" font-size="13" font-weight="700" text-anchor="middle" fill="var(--muted)">Paperclip: gate on the org chart</text>
+
+    <rect x="170" y="50" width="150" height="38" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="245" y="74" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">mission</text>
+
+    <line x1="245" y1="88" x2="245" y2="114" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar3)"/>
+
+    <rect x="170" y="118" width="150" height="38" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="245" y="142" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">CEO agent</text>
+
+    <line x1="245" y1="156" x2="245" y2="179" stroke="currentColor" stroke-width="1.3"/>
+    <text x="255" y="174" font-size="9.5" fill="var(--muted)">hires ↓</text>
+
+    <!-- hiring gate -->
+    <polygon points="245,181 310,205 245,229 180,205" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
+    <text x="245" y="202" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--amber)">board</text>
+    <text x="245" y="215" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--amber)">approves</text>
+
+    <g stroke="currentColor" stroke-width="1.2" marker-end="url(#ar3)">
+      <line x1="245" y1="229" x2="141" y2="248"/>
+      <line x1="245" y1="229" x2="245" y2="248"/>
+      <line x1="245" y1="229" x2="349" y2="248"/>
+    </g>
+
+    <!-- agents -->
+    <g fill="var(--card)" stroke="currentColor" stroke-width="1.2">
+      <rect x="97"  y="252" width="88" height="34" rx="6"/>
+      <rect x="201" y="252" width="88" height="34" rx="6"/>
+      <rect x="305" y="252" width="88" height="34" rx="6"/>
+    </g>
+    <g fill="currentColor" font-size="11" text-anchor="middle">
+      <text x="141" y="273">agent</text>
+      <text x="245" y="273">agent</text>
+      <text x="349" y="273">agent</text>
+    </g>
+
+    <!-- ungated action -->
+    <g stroke="var(--red)" stroke-width="1.5" marker-end="url(#ar3r)">
+      <line x1="141" y1="286" x2="141" y2="346"/>
+      <line x1="245" y1="286" x2="245" y2="346"/>
+      <line x1="349" y1="286" x2="349" y2="346"/>
+    </g>
+    <text x="245" y="322" font-size="10" font-weight="700" text-anchor="middle" fill="var(--red)">acts, ungated</text>
+
+    <rect x="95" y="350" width="298" height="40" rx="6" fill="var(--code-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="244" y="374" font-size="11.5" font-weight="700" text-anchor="middle" fill="currentColor">the world</text>
+    <text x="244" y="412" font-size="10" text-anchor="middle" fill="var(--muted)">state: app database · spend caps pause at 100%</text>
+
+    <!-- ============ RIGHT: org-as-repo ============ -->
+    <text x="735" y="30" font-size="13" font-weight="700" text-anchor="middle" fill="var(--accent)">org-as-repo: gate on the action</text>
+
+    <rect x="660" y="50" width="150" height="38" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="735" y="74" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">TJ (owner)</text>
+
+    <!-- CEO agent proposes PRs -->
+    <rect x="870" y="52" width="96" height="34" rx="6" fill="var(--card)" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="918" y="73" font-size="10.5" text-anchor="middle" fill="var(--muted)">CEO agent</text>
+    <line x1="866" y1="69" x2="814" y2="69" stroke="var(--muted)" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+    <text x="840" y="60" font-size="9.5" text-anchor="middle" fill="var(--muted)">PRs</text>
+
+    <g stroke="currentColor" stroke-width="1.2" marker-end="url(#ar3)">
+      <line x1="735" y1="88" x2="631" y2="136"/>
+      <line x1="735" y1="88" x2="735" y2="136"/>
+      <line x1="735" y1="88" x2="839" y2="136"/>
+    </g>
+    <text x="735" y="116" font-size="9.5" text-anchor="middle" fill="var(--muted)">writes charters (static org)</text>
+
+    <!-- teams -->
+    <g fill="var(--card)" stroke="currentColor" stroke-width="1.2">
+      <rect x="587" y="140" width="88" height="34" rx="6"/>
+      <rect x="691" y="140" width="88" height="34" rx="6"/>
+      <rect x="795" y="140" width="88" height="34" rx="6"/>
+    </g>
+    <g fill="currentColor" font-size="11" text-anchor="middle">
+      <text x="631" y="161">team</text>
+      <text x="735" y="161">team</text>
+      <text x="839" y="161">team</text>
+    </g>
+
+    <g stroke="currentColor" stroke-width="1.2" marker-end="url(#ar3)">
+      <line x1="631" y1="174" x2="729" y2="221"/>
+      <line x1="735" y1="174" x2="735" y2="219"/>
+      <line x1="839" y1="174" x2="741" y2="221"/>
+    </g>
+    <text x="735" y="200" font-size="9.5" text-anchor="middle" fill="var(--muted)">proposes task + exact plan</text>
+
+    <!-- action gate -->
+    <polygon points="735,223 810,247 735,271 660,247" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
+    <text x="735" y="244" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--amber)">TJ approves</text>
+    <text x="735" y="257" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--amber)">the action</text>
+
+    <line x1="735" y1="271" x2="735" y2="346" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#ar3g)"/>
+    <text x="745" y="315" font-size="10" font-weight="700" fill="var(--accent)">approved plan,</text>
+    <text x="745" y="328" font-size="10" font-weight="700" fill="var(--accent)">executed exactly</text>
+
+    <rect x="585" y="350" width="300" height="40" rx="6" fill="var(--code-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="735" y="374" font-size="11.5" font-weight="700" text-anchor="middle" fill="currentColor">the world</text>
+    <text x="735" y="412" font-size="10" text-anchor="middle" fill="var(--muted)">state: git repo · some capabilities structurally absent</text>
+  </svg>
+  <figcaption>The two systems share an org shape and place the gate in opposite positions. In Paperclip the human approves who gets hired and sets budgets, and day-to-day actions then run without approval (the project's own docs list behavior governance as a gap). In org-as-repo the org chart is fixed by the owner and the gate sits on every consequential action.</figcaption>
+  </figure>
+
+  <p>Much of the rest follows from that decision and from the substrate. Paperclip keeps prompts, history, and its audit trail in an embedded database behind a self-hosted Node server, so the record is legible through its dashboard rather than through diffs. The equivalent record here is the git log. Paperclip's CEO agent can restructure the company by hiring new agents. The CEO agent in this system can only open a pull request.</p>
+  <p>Cost separates them too. Paperclip exists partly because metered API fleets were producing surprise bills in the tens of thousands of dollars overnight, and it answers with budget governance: per-agent monthly caps that warn at 80 percent and pause the agent at 100. Org-as-repo sidesteps the problem instead of governing it. The routines run as Claude Code and Codex sessions against flat-rate subscription quota rather than metered API usage, so the worst case is a throttled routine waiting for a quota window to reset rather than an invoice. Paperclip's caps are the right tool for the runtime it assumes, while this approach picked a runtime where a runaway agent cannot generate a bill.</p>
+
+  <p>Underneath the architecture there is also a difference in purpose. Paperclip is an experiment pointed at the zero-human company, a dream worth chasing that so far has almost no successful case studies behind it. The best documented attempt at zero-human operation is still Project Vend, and it lost money to charm and hallucination. Org-as-repo bets the other way. Rather than pushing the frontier of autonomy, it draws the line at comparative advantage: the work humans still do best stays with the human, and everything else goes to agents that do it better than any person will.</p>
+
+  <figure class="fig wide">
+  <svg viewBox="0 0 900 210" role="img" aria-label="Autonomy spectrum from human-driven to zero-human. CompanyOS sits at agent-assists; org-as-repo at agents-operate-human-judges, at the right edge of the proven zone; Paperclip's goal and Project Vend sit beyond it, in the unproven zero-human zone.">
+    <defs>
+      <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+      </marker>
+    </defs>
+    <!-- zones -->
+    <rect x="40" y="55" width="430" height="90" rx="6" fill="var(--accent)" fill-opacity="0.06"/>
+    <text x="52" y="74" font-size="10" font-weight="700" fill="var(--accent)">practical today</text>
+    <rect x="478" y="55" width="382" height="90" rx="6" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 4"/>
+    <text x="669" y="74" font-size="10" text-anchor="middle" fill="var(--muted)">the dream: almost no successful case studies</text>
+    <!-- axis -->
+    <line x1="40" y1="120" x2="856" y2="120" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar4)"/>
+    <text x="40" y="190" font-size="10.5" fill="var(--muted)">human in the work</text>
+    <text x="856" y="190" font-size="10.5" text-anchor="end" fill="var(--muted)">human out of the loop</text>
+    <!-- points -->
+    <circle cx="140" cy="120" r="6" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.6"/>
+    <text x="140" y="100" font-size="12" font-weight="700" text-anchor="middle" fill="var(--muted)">CompanyOS / CEOS</text>
+    <text x="140" y="145" font-size="10" text-anchor="middle" fill="var(--muted)">agent assists,</text>
+    <text x="140" y="158" font-size="10" text-anchor="middle" fill="var(--muted)">human drives</text>
+
+    <circle cx="380" cy="120" r="8" fill="var(--accent)"/>
+    <text x="380" y="100" font-size="12.5" font-weight="700" text-anchor="middle" fill="var(--accent)">org-as-repo</text>
+    <text x="380" y="145" font-size="10" font-weight="700" text-anchor="middle" fill="var(--accent)">agents operate,</text>
+    <text x="380" y="158" font-size="10" font-weight="700" text-anchor="middle" fill="var(--accent)">human judges</text>
+
+    <circle cx="620" cy="120" r="6" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.6"/>
+    <text x="620" y="100" font-size="12" font-weight="700" text-anchor="middle" fill="var(--muted)">Paperclip (goal)</text>
+    <text x="620" y="145" font-size="10" text-anchor="middle" fill="var(--muted)">human is only</text>
+    <text x="620" y="158" font-size="10" text-anchor="middle" fill="var(--muted)">a board</text>
+
+    <circle cx="790" cy="120" r="6" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.6"/>
+    <text x="790" y="100" font-size="12" font-weight="700" text-anchor="middle" fill="var(--muted)">Project Vend</text>
+    <text x="790" y="145" font-size="10" text-anchor="middle" fill="var(--muted)">zero human</text>
+    <text x="790" y="158" font-size="10" text-anchor="middle" fill="var(--muted)">(lost money)</text>
+  </svg>
+  <figcaption>The neighbors sit on a single axis. Org-as-repo is parked on purpose at the rightmost point proven to work, meaning it delegates as much as possible without delegating judgment. Paperclip experiments with the territory beyond that line, which is worth exploring and not yet a place to bet a working company.</figcaption>
+  </figure>
+
+  <div class="twocol wide">
+    <div class="panel"><h3 style="color:var(--amber)">What stays human</h3><ul>
+      <li><strong>Judgment under ambiguity.</strong> Questions like whether a settlement is worth disputing or whether a supplier can be trusted have no checklist answer.</li>
+      <li><strong>Accountability that is legally real.</strong> Regulators, marketplaces, and banks hold a person responsible. An agent cannot sign a filing and should not pretend to.</li>
+      <li><strong>Relationships.</strong> The attorney, the accountant, and the suppliers deal in trust built between people, and that stays with a person.</li>
+      <li><strong>The final yes.</strong> Anything irreversible, whether money, listings, legal filings, or outgoing messages, crosses a human gate every time.</li>
+    </ul></div>
+    <div class="panel"><h3 style="color:var(--accent)">What goes to agents</h3><ul>
+      <li><strong>Vigilance.</strong> Daily health checks that actually run daily. Account status, stock levels, and settlement anomalies get reviewed without vacations or bad days.</li>
+      <li><strong>Reading everything.</strong> Every inbox item, report line, and policy update gets read in full rather than skimmed.</li>
+      <li><strong>Procedural memory.</strong> Deadlines, filing windows, and renewal dates live in files and never get forgotten.</li>
+      <li><strong>Drafting at volume.</strong> Replies, escalation write-ups, and task plans get produced quickly, then reviewed by the human and sent according to the rules.</li>
+    </ul></div>
+  </div>
+
+  <div class="twocol wide">
+    <div class="panel"><h3 style="color:var(--muted)">Where Paperclip is ahead</h3><ul>
+      <li><strong>Cost governance for metered fleets.</strong> Per-agent budgets with automatic pause matter when runtimes bill per token. Flat-rate quota shrinks the equivalent risk here without removing it, since a runaway routine can still burn the quota other teams depend on, and org-as-repo has no per-team cap for that.</li>
+      <li><strong>Speed to an org.</strong> Deploy the server, describe a mission, and the CEO agent staffs the rest itself. The constitution and charters here took weeks of institutional design.</li>
+      <li><strong>Ecosystem.</strong> Thirty thousand stars, adapters that wrap existing agents in governance, and templates on the way. Org-as-repo is one operator's private build.</li>
+      <li><strong>An operational dashboard.</strong> Live agent status with pause, reassign, and terminate controls on one screen.</li>
+    </ul></div>
+    <div class="panel"><h3 style="color:var(--accent)">Where org-as-repo is ahead</h3><ul>
+      <li><strong>Consequence gating.</strong> Every irreversible action passes a per-action human approval, and the email tooling cannot send at all. Paperclip gates hiring rather than doing.</li>
+      <li><strong>Legible state.</strong> Prompts, memory, and history are diffable text, reviewable in a pull request and portable anywhere. There is no server process to run and no <a href="https://www.theaienterprise.io/p/run-company-ai-agents-paperclip">CVE to patch</a>.</li>
+      <li><strong>Change control.</strong> Behavior changes arrive as diffs a human merges, backed by a written auto-revert rule. Paperclip's day-to-day behavior lives in per-agent prompts inside the app.</li>
+      <li><strong>Injection awareness.</strong> The constitution treats untrusted input as data rather than instructions and routes it to the hardened runtime only. Paperclip does not treat this as a design axis.</li>
+      <li><strong>Proof under real stakes.</strong> This system operates a business with revenue, regulators, and account health on the line, which is exactly the regime the zero-human experiments avoid.</li>
+    </ul></div>
+  </div>
+
+  <h2>The wider field</h2>
+  <div class="tablewrap wide">
+  <table>
+    <tr><th></th><th>This approach (org-as-repo)</th><th>Skills-only (CompanyOS/CEOS)</th><th>Agent-org platform (Paperclip)</th><th>No-code platforms (Lindy, Zapier)</th><th>Code frameworks (CrewAI, LangGraph)</th><th>Full autonomy (Project Vend)</th></tr>
+    <tr><td>State lives in</td><td class="self">Plain files in git; easy to diff, grep, and move</td><td>Plain files in git</td><td>Embedded database behind a self-hosted server and dashboard</td><td>Vendor's database and UI</td><td>Your code plus whatever store you wire up</td><td>The model's context (that was the problem)</td></tr>
+    <tr><td>Runs without a human present</td><td class="self">Yes, on scheduled cloud routines</td><td>No, a human drives each session</td><td>Yes, on heartbeat wake cycles; zero-human operation is the goal</td><td>Yes, via triggers and schedules</td><td>Yes, if you build it</td><td>Yes, catastrophically</td></tr>
+    <tr><td>Org design</td><td class="self">Human-designed teams; the CEO agent proposes changes via PR</td><td>No org, just one operator with skills</td><td>CEO agent decomposes goals and hires sub-agents dynamically</td><td>Flat list of workflows</td><td>Whatever you code</td><td>One agent with a broad mandate</td></tr>
+    <tr><td>Change control</td><td class="self">Constitution plus PRs; behavior changes are reviewable diffs</td><td>Human edits files directly</td><td>Board approves hiring and strategy; day-to-day behavior ungated</td><td>Whoever has the admin login</td><td>Normal code review, if practiced</td><td>None</td></tr>
+    <tr><td>Audit trail</td><td class="self">Every action, decision, and prompt change is a commit</td><td>Git history of the files</td><td>Immutable action log inside the app</td><td>Vendor run logs, partially exportable</td><td>Whatever logging you write</td><td>A Slack channel and regrets</td></tr>
+    <tr><td>Irreversible actions</td><td class="self">Typed approval pipeline; some capabilities physically absent</td><td>Per-action human approval in session</td><td>Spend caps auto-pause agents; the actions themselves are not approval-gated</td><td>Configurable, often defaulted on</td><td>Up to the developer</td><td>Unrestricted</td></tr>
+    <tr><td>Cost model</td><td class="self">Flat-rate Claude Code / Codex subscription quota; worst case is throttling rather than a bill</td><td>Flat-rate subscription, human-paced</td><td>Metered API by default; per-agent budgets warn at 80% and pause at 100%</td><td>Vendor pricing tiers</td><td>Metered API with whatever guardrails you build</td><td>Minus $1,000 and a PlayStation 5</td></tr>
+    <tr><td>Setup cost</td><td class="self">High; you are writing a small institution</td><td>Medium; write the skills</td><td>Medium; host a server and define the org</td><td>Low; templates and integrations</td><td>High; an engineering project</td><td>Low, deceptively</td></tr>
+    <tr><td>Best for</td><td class="self">One operator running real companies with real risk</td><td>Augmenting a hands-on operator</td><td>Spinning up experimental agent orgs with bounded spend</td><td>Discrete workflows such as routing leads or triaging tickets</td><td>Product teams building agentic features</td><td>Research</td></tr>
+  </table>
+  </div>
+
+  <h2>Strengths and weaknesses</h2>
+  <div class="twocol wide">
+    <div class="panel pro"><h3>Why it works</h3><ul>
+      <li><strong>Total legibility.</strong> Every decision, prompt, and metric is human-readable text under version control. When something goes wrong, the git log works as a flight recorder.</li>
+      <li><strong>Governance that binds.</strong> Approval here is not a checkbox in a vendor interface. Capabilities the agents must never use are simply absent from their tools, and changes to authority arrive as diffs the owner merges.</li>
+      <li><strong>No platform risk.</strong> There is no vendor to shut down, reprice, or redesign the interface. The whole company clones with one command and runs on any capable model.</li>
+      <li><strong>Compounding memory.</strong> Curated per-team memory plus append-only reports means each run starts with months of accumulated context instead of a blank slate.</li>
+      <li><strong>Trust-tiered runtimes.</strong> Anything that touches untrusted input, such as buyer messages or scraped pages, runs only on the runtime with stronger injection handling. Few setups consider this at all.</li>
+      <li><strong>Flat-rate economics.</strong> Routines spend subscription quota rather than metered API tokens, so the overnight-bill failure mode that agent platforms build budget caps against cannot occur, and cost is known in advance.</li>
+    </ul></div>
+    <div class="panel con"><h3>Where it strains</h3><ul>
+      <li><strong>The owner is the bottleneck, by design.</strong> Every consequential action waits for one human's approval. That is the safety model, and it is also the ceiling on throughput.</li>
+      <li><strong>A high literacy bar.</strong> The setup demands git fluency, prompt writing, and some instinct for institutional design. A Lindy user is live in an afternoon, while this took real architecture.</li>
+      <li><strong>Git makes an imperfect database.</strong> Concurrent runs can race on push, and there are no queries, locks, or schemas beyond convention and a retry rule.</li>
+      <li><strong>Quota is shared and uncapped per team.</strong> Flat-rate billing removes surprise bills without removing contention. A runaway routine still burns the quota every other team depends on, and review is what catches it rather than a cap.</li>
+      <li><strong>A sample size of one.</strong> This runs a single operator's portfolio. Nothing here is proven at ten companies or with a second human in the loop.</li>
+    </ul></div>
+  </div>
+
+  <h2>Helping people make sense of it</h2>
+  <p>A new pattern needs a name and a mental model, because a sentence like "I run my business from a git repo" sounds like a productivity hack when the reality is an organizational design. The framing that has worked best borrows from infrastructure.</p>
+  <div class="callout"><strong>Org-as-code.</strong> Twenty years ago infrastructure moved from hand-configured servers to declarative files under version control, and the practice became known as infrastructure-as-code. This applies the same move to a company's operating layer. The org chart, the job descriptions, the working memory, the permissions, and the change-control process are all files, and the organization is deployed every time a routine runs.</div>
+  <dl class="glossary">
+    <dt>constitution.md → corporate bylaws</dt><dd>Rules that sit above every employee and can only be changed by the board, which in this case is the owner. They are law rather than guidance, and every run loads them first.</dd>
+    <dt>charter + routine → a job description with a calendar</dt><dd>Each team is a role, written down, that executes itself on schedule.</dd>
+    <dt>pull request → the change-approval form</dt><dd>Changing how a team behaves means showing the owner the exact diff first.</dd>
+    <dt>git history → the flight recorder</dt><dd>A record of everything the company did, thought, and changed, in order.</dd>
+    <dt>escalation → the red folder on the boss's desk</dt><dd>When something is irreversible, the agents write it up with a recommendation and wait rather than guessing.</dd>
+  </dl>
+  <p>For skeptics, the summary is that AI staffs the business rather than running it. Observation, analysis, drafting, and proposal are delegated, while judgment and consequence stay with a person because a written rule says so. Project Vend showed what happens when that distinction gets skipped.</p>
+
+  <footer>
+    <p><strong>References</strong></p>
+    <ul>
+      <li><a href="https://feld.com/archives/2026/02/streamline-workflow-with-ceos-claude-meets-eos/">Brad Feld, "CEOS: Claude meets EOS"</a> · <a href="https://github.com/bradfeld/ceos">github.com/bradfeld/ceos</a></li>
+      <li><a href="https://adventuresinclaude.ai/posts/2026-02-21-running-a-company-on-markdown-files/">Adventures in Claude, "Running a Company on Markdown Files"</a></li>
+      <li><a href="https://sethlevine.com/archives/2026/02/running-my-day-from-a-terminal-window.html">Seth Levine, "Running My Day From a Terminal Window"</a></li>
+      <li><a href="https://www.theaienterprise.io/p/run-company-ai-agents-paperclip">The AI Enterprise, "Run a Company of AI Agents with Paperclip"</a> · <a href="https://www.startuphub.ai/ai-news/artificial-intelligence/2026/paperclip-ceo-on-building-zero-human-companies">StartupHub on Paperclip</a></li>
+      <li><a href="https://www.anthropic.com/research/project-vend-1">Anthropic, "Project Vend"</a></li>
+      <li><a href="https://www.lindy.ai/blog/crewai-vs-autogen">Lindy, "CrewAI vs AutoGen"</a> (platform-landscape context)</li>
+    </ul>
+  </footer>
+</main>
+</body>
+</html>
